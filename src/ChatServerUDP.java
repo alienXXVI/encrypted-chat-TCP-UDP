@@ -8,7 +8,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * Armazena endereços e chaves públicas de clientes para roteamento
  * de mensagens e lida com mensagens de texto e criptografadas.
  *
- * @author [Seu Nome]
+ * @author Aliana Wakassugui
  * @version 1.0
  */
 public class ChatServerUDP {

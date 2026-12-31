@@ -8,7 +8,7 @@ import java.util.Base64;
  * Fornece métodos estáticos para geração de chaves, criptografia,
  * descriptografia, assinatura e verificação.
  *
- * @author [Seu Nome]
+ * @author Aliana Wakassugui
  * @version 1.0
  */
 public class RSAUtils {

@@ -1,18 +1,18 @@
 # Encrypted Chat TCP/UDP
 
 ## Description
-This project is a secure, distributed chat application that demonstrates network communication using both **TCP (Transmission Control Protocol)** and **UDP (User Datagram Protocol)**. It prioritizes security by implementing **RSA cryptography** to ensure message confidentiality and digital signatures to verify the authenticity of the senders.
+This project is a distributed chat application that demonstrates network communication using both **TCP (Transmission Control Protocol)** and **UDP (User Datagram Protocol)**. Private messages can be encrypted with **RSA**, and the UDP version also signs them digitally.
 
 ## Technologies
 -   **Java SE** (Socket and DatagramSocket API)
 -   **RSA Cryptography** (2048-bit keys)
--   **Digital Signatures** (SHA256withRSA)
+-   **Digital Signatures** (SHA256withRSA, UDP version)
 -   **TCP/IP & UDP Protocols**
 
 ## Features
 -   **Dual Protocol Support:** Includes independent implementations for both TCP and UDP communication.
 -   **End-to-End Encryption:** Uses RSA public keys to encrypt private messages, ensuring only the intended recipient can read them.
--   **Identity Verification:** Employs digital signatures to prevent message tampering and impersonation.
+-   **Digital Signatures (UDP version):** Encrypted private messages are signed by the sender and verified by the recipient.
 -   **Multi-Client Handling:** The servers manage multiple simultaneous connections and maintain a registry of active users and their public keys.
 -   **Command System:** Built-in commands for listing active users (`!list`) and exiting the chat (`!exit`).
 
@@ -41,6 +41,16 @@ Open multiple terminal windows to simulate different users and run:
 -   **Global Message:** Just type your message and press Enter.
 -   **Private Message:** Use `@username message`.
 -   **Encrypted/Signed Private Message:** Use `@username SECURE message`.
+
+## Security Limitations
+
+This is a study project, not a secure messenger:
+
+-   The server distributes the public keys and clients do not verify them, so a malicious server could replace a key.
+-   The TCP version encrypts private messages but does not sign them.
+-   The UDP server does not check whether a username is already in use.
+-   RSA is applied directly to the text, which limits each encrypted message to 245 bytes.
+-   Global messages and private messages without `SECURE` travel as plain text.
 
 ## Project Structure
 

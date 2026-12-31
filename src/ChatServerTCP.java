@@ -9,7 +9,7 @@ import java.util.*;
  * Suporta mensagens de texto simples e mensagens criptografadas
  * com RSA, além de comandos de chat como listar usuários e sair.
  *
- * @author [Seu Nome]
+ * @author Aliana Wakassugui
  * @version 1.0
  */
 public class ChatServerTCP {
@@ -42,6 +42,7 @@ public class ChatServerTCP {
     static class ClientHandler implements Runnable {
         private Socket socket;
         private String username;
+        private boolean registrado = false;
 
         /**
          * Construtor para o ClientHandler.
@@ -69,11 +70,19 @@ public class ChatServerTCP {
                     PublicKey pubKey = RSAUtils.stringToPublicKey(parts[2]);
 
                     synchronized (clients) {
-                        clients.put(username, socket);
-                        clientPublicKeys.put(username, pubKey);
+                        // Só aceita o nome se ninguém conectado o estiver usando
+                        if (!clients.containsKey(username)) {
+                            clients.put(username, socket);
+                            clientPublicKeys.put(username, pubKey);
+                            registrado = true;
+                        }
                     }
-                    broadcast(username + " entrou no chat.", true, null);
                 }
+                if (!registrado) {
+                    out.println("[ERRO] Registro invalido ou nome de usuario ja em uso.");
+                    return;
+                }
+                broadcast(username + " entrou no chat.", true, null);
 
                 String msg;
                 while ((msg = in.readLine()) != null) {
@@ -86,7 +95,10 @@ public class ChatServerTCP {
                         
                     } else if (msg.startsWith("REQKEY:")) {
                         String target = msg.substring(7);
-                        PublicKey targetKey = clientPublicKeys.get(target);
+                        PublicKey targetKey;
+                        synchronized (clients) {
+                            targetKey = clientPublicKeys.get(target);
+                        }
                         if (targetKey != null) {
                             out.println("PUBKEYRESP:" + target + ":" + RSAUtils.keyToString(targetKey));
                         } else {
@@ -112,15 +124,28 @@ public class ChatServerTCP {
                     }
                 }
 
-                socket.close();
-                synchronized (clients) {
-                    clients.remove(username);
-                    clientPublicKeys.remove(username);
-                }
-                broadcast(username + " saiu do chat.", true, null);
-
             } catch (Exception e) {
-                e.printStackTrace();
+                System.out.println("Conexao encerrada: " + e.getMessage());
+            } finally {
+                desconectar();
+            }
+        }
+
+        /**
+         * Fecha o socket e remove o cliente, mesmo quando a conexão cai sem o comando !exit.
+         */
+        private void desconectar() {
+            try {
+                socket.close();
+                if (registrado) {
+                    synchronized (clients) {
+                        clients.remove(username);
+                        clientPublicKeys.remove(username);
+                    }
+                    broadcast(username + " saiu do chat.", true, null);
+                }
+            } catch (IOException e) {
+                System.out.println("Erro ao encerrar a conexao: " + e.getMessage());
             }
         }
 

@@ -2,15 +2,15 @@ import java.io.*;
 import java.net.*;
 import java.security.*;
 import java.util.Base64;
-import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Cliente de chat TCP que se conecta a um servidor, envia e recebe mensagens.
  * Suporta comunicação de texto simples, mensagens criptografadas e comandos.
  * Gerencia a geração de chaves RSA e o cache de chaves públicas de outros usuários.
  *
- * @author [Seu Nome]
+ * @author Aliana Wakassugui
  * @version 1.0
  */
 public class ChatClientTCP {
@@ -32,7 +32,7 @@ public class ChatClientTCP {
         PublicKey clientPublicKey = clientKeyPair.getPublic();
         PrivateKey clientPrivateKey = clientKeyPair.getPrivate();
 
-        Map<String, PublicKey> keyCache = new HashMap<>();
+        Map<String, PublicKey> keyCache = new ConcurrentHashMap<>();
 
         System.out.print("Digite seu nome de usuario: ");
         String username = keyboard.readLine();
@@ -49,6 +49,8 @@ public class ChatClientTCP {
                         PublicKey pubKey = RSAUtils.stringToPublicKey(parts[2]);
                         keyCache.put(user, pubKey);
                         // System.out.println("[INFO] Chave pública de " + user + " recebida.");
+                    } else if (serverMsg.startsWith("PUBKEYRESPERR:")) {
+                        System.out.println("[ERRO] Usuario nao encontrado: " + serverMsg.substring(14));
                     } else if (serverMsg.startsWith("ENCRYPTED:")) {
                         String[] parts = serverMsg.split(":", 3);
                         String fromUser = parts[1];
@@ -60,8 +62,10 @@ public class ChatClientTCP {
                     }
                 }
             } catch (Exception e) {
-                e.printStackTrace();
+                if (!socket.isClosed()) e.printStackTrace();
             }
+            System.out.println("Conexao encerrada.");
+            System.exit(0);
         }).start();
 
         // Loop de envio
@@ -83,11 +87,15 @@ public class ChatClientTCP {
                     if (targetKey == null) {
                         // System.out.println("[INFO] Solicitando chave pública de " + targetUser + "...");
                         out.println("REQKEY:" + targetUser);
-                        // Aguarda a chave ser recebida na thread de recebimento
-                        while (!keyCache.containsKey(targetUser)) {
+                        // Aguarda até 3 s pela chave, recebida na thread de recebimento
+                        for (int i = 0; i < 60 && targetKey == null; i++) {
                             Thread.sleep(50);
+                            targetKey = keyCache.get(targetUser);
                         }
-                        targetKey = keyCache.get(targetUser);
+                        if (targetKey == null) {
+                            System.out.println("[ERRO] Nao foi possivel obter a chave de " + targetUser);
+                            continue;
+                        }
                     }
                     byte[] encrypted = RSAUtils.encrypt(message, targetKey);
                     out.println("ENCRYPTED:" + targetUser + ":" + Base64.getEncoder().encodeToString(encrypted));
